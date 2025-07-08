@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  role      Role     @default(USER)
+  urls      Url[]
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Click {
+  id     Int      @id @default(autoincrement())
+  urlId  Int
+  url    Url      @relation(fields: [urlId], references: [id])
+  ip     String
+  date   DateTime @default(now())
+}
+
+
+model Url {
+  id         Int      @id @default(autoincrement())
+  slug       String   @unique
+  longUrl    String
+  clickCount Int      @default(0)
+  createdAt  DateTime @default(now())
+  ownerId    Int?
+  expiresAt DateTime? // puede ser null
+  owner      User?     @relation(fields: [ownerId], references: [id])
+  clicks  Click[]
+}
+

@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* Mapea la variable generada por next/font */
+@theme inline {
+  --font-sans: var(--font-russo-one);
+  --tracking-global: 0.10em; /* Ajustá este valor si querés más o menos espacio */
+}
+
+/* Aplica la fuente y el tracking globalmente */
+@layer base {
+  body {
+    @apply font-sans tracking-(--tracking-global);
+  }
+}
