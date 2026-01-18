@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { apiFetch } from '@/lib/apiFetch';
+import { useState, useEffect, FormEvent } from 'react';
+import { createUrl } from '@/lib/urls';
+import { apiFetch } from '@/lib/apiFetch'; // solo para preview
 import { useRouter } from 'next/navigation';
 
 export default function UrlForm() {
@@ -13,54 +14,52 @@ export default function UrlForm() {
 
   const baseUrl = 'https://chiquitos.dev/';
 
-  // 🔁 Pide al backend un slug real cuando cambia la URL
+  // Preview automático si no hay slug personalizado
   useEffect(() => {
+    if (!longUrl || useCustomSlug) return;
+
     const fetchPreviewSlug = async () => {
-      if (longUrl && !useCustomSlug) {
-        try {
-          const res = await apiFetch('/urls/preview', {
-            method: 'POST',
-            body: JSON.stringify({ longUrl }),
-          });
-          setPreview(res.previewSlug);
-        } catch (err: any) {
-          setPreview('error');
-        }
+      try {
+        const res = await apiFetch('/urls/preview', {
+          method: 'POST',
+          body: JSON.stringify({ longUrl }),
+        });
+        setPreview(res.previewSlug);
+      } catch {
+        setPreview('error');
       }
     };
 
     fetchPreviewSlug();
   }, [longUrl, useCustomSlug]);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setMessage('');
+
     try {
-      const data = await apiFetch('/urls', {
-        method: 'POST',
-        body: JSON.stringify({
-          longUrl,
-          customSlug: useCustomSlug ? preview : undefined,
-        }),
-      });
+      const res = await createUrl(longUrl, useCustomSlug ? preview : undefined);
 
-      const finalSlug = data.slug || preview;
+      // Si el usuario no está logueado → trial de 3h
+      const isLoggedIn = typeof window !== 'undefined' && !!localStorage.getItem('token');
+      const prefix = isLoggedIn
+        ? 'Short URL: '
+        : 'Trial version (valid 3 h): ';
 
-      if (localStorage.getItem('token')) {
-        setMessage(`Short URL: ${baseUrl}${finalSlug}`);
-      } else {
-        setMessage(`Trial version (valid 3h): ${baseUrl}${finalSlug}`);
-      }
+      setMessage(`${prefix}${baseUrl}${res.shortUrl}`);
 
+      // Limpio formulario
       setLongUrl('');
       setPreview('');
-    } catch (err: any) {
-      setMessage(`Error: ${err.message}`);
+      setUseCustomSlug(false);
+    } catch (err: unknown) {
+      const text = err instanceof Error ? err.message : String(err);
+      setMessage(`Error: ${text}`);
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 w-full max-w-3xl">
-      {/* URL input */}
       <input
         type="url"
         placeholder="Insert URL"
@@ -70,7 +69,6 @@ export default function UrlForm() {
         className="w-full px-4 py-3 rounded-md bg-white text-[#46494C] placeholder-[#9B9B9B] focus:outline-none"
       />
 
-      {/* Buttons and custom slug */}
       <div className="flex items-center gap-4 flex-wrap">
         <button
           type="submit"
@@ -101,7 +99,6 @@ export default function UrlForm() {
         </label>
       </div>
 
-      {/* Message display */}
       {message && (
         <p className="text-center text-[#46494C] mt-4">
           {message}

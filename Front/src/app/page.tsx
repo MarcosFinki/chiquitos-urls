@@ -4,7 +4,7 @@ import UrlForm from '../components/UrlForm';
 export default function Home() {
   return (
     <div className="bg-[#E2E2E2] min-h-screen">
-      <Navbar />
+      
 
       <main className="w-full px-4 py-12 text-center">
         <h1 className="text-[64px] text-[#ABABAB] font-bold mb-4 whitespace-nowrap overflow-hidden text-ellipsis">
